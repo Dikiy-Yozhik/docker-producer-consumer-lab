@@ -1,0 +1,10 @@
+# Results and temp files
+results/
+*.csv
+*.txt
+!summary.csv
+!meta_*.txt
+*.tmp
+*.temp
+*.cache
+*.png

@@ -1,0 +1,49 @@
+version: '3.8'
+
+services:
+  redis:
+    image: redis:alpine
+    container_name: lab-redis
+    ports:
+      - "6379:6379"
+    networks:
+      - lab-network
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 2s
+      retries: 10
+
+  producer:
+    build: ./producer
+    container_name: lab-producer
+    depends_on:
+      redis:
+        condition: service_healthy
+    environment:
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - TASKS_COUNT=${TASKS_COUNT:-30}
+      - BASE_ITERATIONS=${BASE_ITERATIONS:-5000000}
+      - TASK_DELAY_MS=0  # без задержки для экспериментов
+    networks:
+      - lab-network
+    restart: "no"
+
+  consumer:
+    build: ./consumer
+    depends_on:
+      redis:
+        condition: service_healthy
+    environment:
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - CONSUMER_ID=${CONSUMER_ID:-1}
+    networks:
+      - lab-network
+    restart: unless-stopped
+    # Важно: без container_name - чтобы можно было масштабировать
+
+networks:
+  lab-network:
+    driver: bridge
